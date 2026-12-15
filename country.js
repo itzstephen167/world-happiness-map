@@ -51,4 +51,38 @@ loadHappiness().then(({ rows, ranked, happiness, regionOf, regions, rank }) => {
   fillList("#cPeers", ranked.filter(d => d.region === region));
   const here = document.querySelector("#cPeers .current");
   if (here) here.parentNode.scrollTop = here.offsetTop - here.parentNode.offsetTop - 60;
+
+  // Score history. The line only joins years that follow each other, so missing years (2013 for everyone) show as gaps.
+  d3.csv("data/happiness_history.csv", d => ({ country: d.country, year: +d.year, score: +d.score })).then(history => {
+    const years = d3.extent(history, d => d.year);
+    const own = new Map(history.filter(d => d.country === name).map(d => [d.year, d.score]));
+    const points = d3.range(years[0], years[1] + 1).map(year => ({ year, score: own.get(year) }));
+    const known = points.filter(d => d.score !== undefined), first = known[0], last = known[known.length - 1];
+
+    // At least two points of scale, so a small wobble doesn't look like a collapse.
+    const [lo, hi] = d3.extent(known, d => d.score), mid = (lo + hi) / 2, half = Math.max(1, (hi - lo) / 2 + .3);
+    const x = d3.scaleLinear(years, [46, 696]), y = d3.scaleLinear([mid - half, mid + half], [206, 26]);
+    const chart = d3.select("#cTrend");
+    chart.append("g").attr("class", "dist-axis").attr("transform", "translate(46,0)")
+      .call(d3.axisLeft(y).ticks(5).tickFormat(d3.format(".1f")).tickSize(-650)).select(".domain").remove();
+    chart.append("g").attr("class", "dist-axis").attr("transform", "translate(0,212)")
+      .call(d3.axisBottom(x).tickValues(d3.range(years[0], years[1] + 1, 1)).tickFormat(d => d % 2 ? "" : d).tickSize(4));
+    chart.append("path").attr("class", "trend-line")
+      .attr("d", d3.line().defined(d => d.score !== undefined).x(d => x(d.year)).y(d => y(d.score))(points));
+    chart.append("g").selectAll("circle").data(known).join("circle").attr("class", "trend-dot")
+      .attr("cx", d => x(d.year)).attr("cy", d => y(d.score)).attr("r", 4.5)
+      .append("title").text(d => `${d.year}: ${d.score.toFixed(2)}`);
+
+    const missing = points.filter(d => d.score === undefined).map(d => d.year);
+    const gap = missing.length ? ` No score for ${missing.join(", ")}.` : "";
+    const change = last.score - first.score;
+    if (known.length > 1) d3.select("#cChange").attr("hidden", null).classed("green", change >= 0)
+      .text(`${change >= 0 ? "+" : "−"}${Math.abs(change).toFixed(2)} since ${first.year}`);
+    d3.select("#cTrendNote").text((known.length > 1
+      ? `${name} went from ${first.score.toFixed(2)} in ${first.year} to ${last.score.toFixed(2)} in ${last.year}.`
+      : `${name} has one score, ${last.score.toFixed(2)} in ${last.year}.`)
+      + `${gap} Each score is the report's three-year average ending in that year.`);
+    d3.select("#cTrendTable").selectAll("tr").data(points).join("tr")
+      .html(d => `<td>${d.year}</td><td class="num">${d.score === undefined ? "–" : `<span class="score">${d.score.toFixed(2)}</span>`}</td>`);
+  }).catch(err => d3.select("#cTrendNote").text(`Couldn't load the score history: ${err.message}.`));
 }).catch(err => loadError("#country", err));

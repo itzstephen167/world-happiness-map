@@ -184,6 +184,9 @@ main:focus { outline: none; } /* focused only as the skip link's target */
 /* country page */
 .country-pick { font: inherit; color: var(--ink); background: var(--card); border: 0; border-radius: 14px; padding: 11px 14px; box-shadow: var(--lift); cursor: pointer; width: min(340px, 100%); }
 .country-pick:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+#cHistory { margin-bottom: 28px; }
+.trend-line { fill: none; stroke: var(--purple); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.trend-dot { fill: var(--card); stroke: var(--purple); stroke-width: 2.5; }
 .country-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 28px; }
 .rank-list li.current a { background: var(--purple-soft); }
 .rank-list li.current .rank { background: var(--purple); }
