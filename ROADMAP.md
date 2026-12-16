@@ -42,7 +42,7 @@ None of these need outside data. Keep the "Approximate" label on the scores unti
 All of these can be built from `data/happiness.csv` and `data/happiness_history.csv`. There is no 2013 data: show the gap, never fill it in.
 
 - [x] 25. Country pages: a chart of the country's score from 2011 to 2024
-- [ ] 26. Compare page: both countries' score histories on one chart
+- [x] 26. Compare page: both countries' score histories on one chart
 - [ ] 27. Regions page: how each regional average has changed since 2011
 - [ ] 28. Rankings page: choose a year for the full table
 - [ ] 29. Map: a play button that steps through the years

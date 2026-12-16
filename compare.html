@@ -69,6 +69,27 @@
     </div>
   </section>
 
+  <section id="history">
+    <div class="card">
+      <div class="card-head">
+        <h2>Scores since 2011</h2>
+        <div class="trend-key"><span><i></i><span id="keyA"></span></span><span><i class="b"></i><span id="keyB"></span></span></div>
+      </div>
+      <svg id="cmpTrend" class="dist" viewBox="0 0 720 260" role="img" aria-labelledby="cmpTrendNote"></svg>
+      <p class="muted table-count" id="cmpTrendNote" aria-live="polite"></p>
+      <details class="data-table">
+        <summary>Show the chart as a table</summary>
+        <div class="table-wrap">
+          <table class="rank-table">
+            <caption>Happiness score by report year</caption>
+            <thead><tr><th scope="col">Year</th><th scope="col" class="num" id="headA"></th><th scope="col" class="num" id="headB"></th></tr></thead>
+            <tbody id="cmpTrendTable"></tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  </section>
+
   <footer>
     <span>© 2026 World Happiness Map · Built by Stephen Apemah-Baah</span>
     <span>D3 · TopoJSON · world-atlas</span>
