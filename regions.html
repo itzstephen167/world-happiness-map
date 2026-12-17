@@ -67,9 +67,24 @@
         <h2 id="regionTitle">Region</h2>
         <p class="region-big" id="regionAvg">–</p>
         <p class="muted"><span id="regionN"></span> · <span id="regionDiff"></span></p>
+        <p class="muted" id="regionSince"></p>
       </div>
       <ol id="regionCountries" class="rank-list scroll region-list"></ol>
     </div>
+  </section>
+
+  <section id="regionChange" class="card">
+    <div class="card-head"><h2>Change since 2011</h2><span class="badge purple">WHR 2012–2025</span></div>
+    <div class="data-table">
+      <div class="table-wrap">
+        <table class="rank-table">
+          <caption id="chgCaption">Average score of the same countries in the first and latest year of the history</caption>
+          <thead><tr><th scope="col">Region</th><th scope="col" class="num" id="chgFrom">First year</th><th scope="col" class="num" id="chgTo">Latest year</th><th scope="col" class="num">Change</th><th scope="col" class="num">Countries</th></tr></thead>
+          <tbody id="chgBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <p class="note" id="chgNote"></p>
   </section>
 
   <footer>
