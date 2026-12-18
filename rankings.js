@@ -49,8 +49,11 @@ loadHappiness().then(({ rows, ranked, rank, regions }) => {
   distPick.on("change", drawMark);
   drawMark();
 
+  // The 2011–2024 history, shared by the movers lists and the full table's year picker
+  const historyP = d3.csv("data/happiness_history.csv", d => ({ country: d.country, year: +d.year, score: +d.score }));
+
   // Biggest movers: change in score between an earlier year and the latest one, for countries scored in both
-  d3.csv("data/happiness_history.csv", d => ({ country: d.country, year: +d.year, score: +d.score })).then(history => {
+  historyP.then(history => {
     const byYear = d3.rollup(history, v => new Map(v.map(d => [d.country, d.score])), d => d.year);
     const years = [...byYear.keys()].sort(d3.ascending);
     const latest = years[years.length - 1], now = byYear.get(latest);
@@ -78,11 +81,24 @@ loadHappiness().then(({ rows, ranked, rank, regions }) => {
     drawMovers();
   }).catch(err => d3.select("#moversNote").text(`Couldn't load the score history: ${err.message}.`));
 
-  // Full table: sort by any column, filter by name and region
-  const table = rows.map(d => ({ ...d, rank: rank.get(d.country), diff: d.score - regions.get(d.region).avg }));
+  // Full table: sort by any column, filter by name and region, and pick the year
+  const regionOf = new Map(rows.map(d => [d.country, d.region]));
+  // Ranks and region averages are worked out within the chosen year. Countries that are not in the
+  // 2025 report have no region in the data, so they show a dash there and in "vs region".
+  function tableFor(yearRows) {
+    const sorted = [...yearRows].sort((a, b) => b.score - a.score);
+    const withRegion = sorted.map(d => ({ ...d, region: regionOf.get(d.country) || "" }));
+    const avg = d3.rollup(withRegion.filter(d => d.region), v => d3.mean(v, d => d.score), d => d.region);
+    return withRegion.map((d, i) => ({ ...d, rank: i + 1, diff: d.region ? d.score - avg.get(d.region) : NaN }));
+  }
+  let table = tableFor(rows), tableYear = null; // null = the latest year, from happiness.csv
   const firstDir = { rank: 1, country: 1, region: 1, score: -1, diff: -1 };
   let sortKey = "rank", sortDir = 1;
   let shown = table; // rows currently in the table, in display order (what the CSV export saves)
+  // Missing values (no region) always sort last, whichever way the column is sorted
+  const blank = v => v === "" || Number.isNaN(v);
+  const compare = (a, b) => (blank(a[sortKey]) - blank(b[sortKey]))
+    || (d3.ascending(a[sortKey], b[sortKey]) * sortDir) || a.rank - b.rank;
 
   const regionSel = d3.select("#tableRegion");
   regionSel.selectAll("option").data(["", ...[...regions.keys()].sort()]).join("option")
@@ -93,26 +109,30 @@ loadHappiness().then(({ rows, ranked, rank, regions }) => {
     const region = regionSel.property("value");
     shown = table
       .filter(d => d.country.toLowerCase().includes(needle) && (!region || d.region === region))
-      .sort((a, b) => (d3.ascending(a[sortKey], b[sortKey]) * sortDir) || a.rank - b.rank);
+      .sort(compare);
 
-    d3.select("#tableCount").text(shown.length === rows.length ? `All ${rows.length} countries`
-      : shown.length ? `${shown.length} of ${rows.length} countries` : "No countries match.");
+    const total = table.length, when = tableYear ? ` scored in ${tableYear}` : "";
+    d3.select("#tableCount").text(shown.length === total ? `All ${total} countries${when}`
+      : shown.length ? `${shown.length} of ${total} countries${when}` : "No countries match.");
     d3.select("#tableCsv").property("disabled", !shown.length);
     d3.selectAll(".rank-table th").attr("aria-sort", function () {
       return this.dataset.k === sortKey ? (sortDir > 0 ? "ascending" : "descending") : null;
     });
 
-    const tr = d3.select("#tableBody").selectAll("tr").data(shown, d => d.country).join(enter => {
-      const row = enter.append("tr");
-      row.append("td").append("span").attr("class", "rank").text(d => d.rank);
-      row.append("td").append("a").attr("href", d => `index.html?c=${encodeURIComponent(d.country)}`).text(d => d.country);
-      row.append("td").attr("class", "col-region muted").text(d => d.region);
-      row.append("td").attr("class", "num").append("span").attr("class", "score").text(d => d.score.toFixed(2));
-      row.append("td").attr("class", "num").append("span")
-        .attr("class", d => d.diff >= 0 ? "badge green" : "badge")
-        .text(d => `${d.diff >= 0 ? "+" : "−"}${Math.abs(d.diff).toFixed(2)}`);
-      return row;
+    // Rows are rebuilt on every draw, since rank, score and "vs region" change with the year
+    const tr = d3.select("#tableBody").selectAll("tr").data(shown, d => d.country).join("tr").html("");
+    tr.append("td").append("span").attr("class", "rank").text(d => d.rank);
+    tr.append("td").each(function (d) {
+      // Only countries in the latest data have a place on the map page
+      const cell = d3.select(this);
+      if (rank.has(d.country)) cell.append("a").attr("href", `index.html?c=${encodeURIComponent(d.country)}`).text(d.country);
+      else cell.text(d.country);
     });
+    tr.append("td").attr("class", "col-region muted").text(d => d.region || "–");
+    tr.append("td").attr("class", "num").append("span").attr("class", "score").text(d => d.score.toFixed(2));
+    tr.append("td").attr("class", "num").append("span")
+      .attr("class", d => blank(d.diff) ? "muted" : d.diff >= 0 ? "badge green" : "badge")
+      .text(d => blank(d.diff) ? "–" : `${d.diff >= 0 ? "+" : "−"}${Math.abs(d.diff).toFixed(2)}`);
     tr.order();
   }
 
@@ -125,10 +145,25 @@ loadHappiness().then(({ rows, ranked, rank, regions }) => {
   d3.select("#tableSearch").on("input", drawTable);
   regionSel.on("change", drawTable);
 
+  // Year picker: the latest year comes from happiness.csv, earlier ones from the history file
+  const yearSel = d3.select("#tableYear");
+  historyP.then(history => {
+    const byYear = d3.group(history, d => d.year);
+    const [latest, ...earlier] = [...byYear.keys()].sort(d3.descending); // the newest history year matches happiness.csv
+    yearSel.selectAll("option").data(["", ...earlier]).join("option")
+      .attr("value", d => d).text(d => d ? String(d) : `${latest} (latest)`);
+    yearSel.property("disabled", false).on("change", () => {
+      tableYear = +yearSel.property("value") || null;
+      table = tableYear ? tableFor(byYear.get(tableYear)) : tableFor(rows);
+      d3.select("#tableBadge").text(tableYear ? `Scores for ${tableYear}` : "WHR 2025");
+      drawTable();
+    });
+  }).catch(() => yearSel.style("display", "none"));
+
   // CSV export: the rows on screen, with the current filter and sort applied
   const csvCell = v => /[",\n]/.test(v) ? `"${String(v).replace(/"/g, '""')}"` : v;
   function tableCsv() {
-    const lines = shown.map(d => [d.rank, d.country, d.region, d.score.toFixed(2), d.diff.toFixed(2)].map(csvCell).join(","));
+    const lines = shown.map(d => [d.rank, d.country, d.region, d.score.toFixed(2), blank(d.diff) ? "" : d.diff.toFixed(2)].map(csvCell).join(","));
     return ["rank,country,region,score,vs_region_average", ...lines].join("\n") + "\n";
   }
   d3.select("#tableCsv").on("click", () => {
@@ -136,7 +171,7 @@ loadHappiness().then(({ rows, ranked, rank, regions }) => {
     const slug = region ? "-" + region.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") : "";
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([tableCsv()], { type: "text/csv;charset=utf-8" }));
-    a.download = `happiness-rankings${slug}.csv`;
+    a.download = `happiness-rankings${tableYear ? "-" + tableYear : ""}${slug}.csv`;
     document.body.append(a);
     a.click();
     a.remove();
