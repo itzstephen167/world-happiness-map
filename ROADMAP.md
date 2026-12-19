@@ -45,7 +45,7 @@ All of these can be built from `data/happiness.csv` and `data/happiness_history.
 - [x] 26. Compare page: both countries' score histories on one chart
 - [x] 27. Regions page: how each regional average has changed since 2011
 - [x] 28. Rankings page: choose a year for the full table
-- [ ] 29. Map: a play button that steps through the years
+- [x] 29. Map: a play button that steps through the years
 - [ ] 30. Country pages: best and worst year, and the rank in each year
 - [ ] 31. Rankings page: the steadiest and most changeable countries since 2011
 - [ ] 32. Game: a "risen or fallen?" round using the score history

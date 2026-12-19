@@ -133,6 +133,7 @@ main:focus { outline: none; } /* focused only as the skip link's target */
 .year-row label { font-weight: 500; white-space: nowrap; }
 .year-row label b { color: var(--purple-ink); font-variant-numeric: tabular-nums; }
 .year-row input { flex: 1; min-width: 0; accent-color: var(--purple); cursor: pointer; }
+.year-row .btn { flex: none; padding: 7px 14px; }
 .country { transition: opacity .2s; }
 .country.dim { opacity: .18; }
 .legend text { fill: var(--muted); font: 11px var(--sans); }

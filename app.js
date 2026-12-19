@@ -236,7 +236,27 @@ Promise.all([
       d3.select("#yearNote").text(y === latest ? "" : `Map shows ${y} scores for ${shown.size} countries. The cards and details stay on ${latest}.`);
       applyFilters();
     }
-    slider.on("input", function () { setYear(+this.value); });
+    // Play steps through the years about once a second and stops on the latest; dragging the slider stops it.
+    const play = d3.select("#yearPlay").property("disabled", false);
+    let timer = null;
+    function stop() {
+      clearInterval(timer); timer = null;
+      play.text("Play").attr("aria-pressed", "false");
+    }
+    function step() {
+      const i = +slider.property("value") + 1;
+      slider.property("value", i);
+      setYear(i);
+      if (i >= years.length - 1) stop();
+    }
+    play.on("click", () => {
+      if (timer) return stop();
+      // From the latest year, start again at the first.
+      if (+slider.property("value") >= years.length - 1) { slider.property("value", 0); setYear(0); }
+      play.text("Pause").attr("aria-pressed", "true");
+      timer = setInterval(step, 1000);
+    });
+    slider.on("input", function () { stop(); setYear(+this.value); });
     setYear(years.length - 1);
   }).catch(err => d3.select("#yearNote").text(`Couldn't load the score history: ${err.message}.`));
 
