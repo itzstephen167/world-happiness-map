@@ -57,7 +57,16 @@ loadHappiness().then(({ rows, ranked, happiness, regionOf, regions, rank }) => {
     const years = d3.extent(history, d => d.year);
     const own = new Map(history.filter(d => d.country === name).map(d => [d.year, d.score]));
     const points = d3.range(years[0], years[1] + 1).map(year => ({ year, score: own.get(year) }));
+    // Rank within each year, worked out the same way as the rankings page's year picker (highest score first).
+    const yearRank = d3.rollup(history, v => {
+      const sorted = [...v].sort((a, b) => b.score - a.score);
+      return { at: sorted.findIndex(d => d.country === name) + 1, of: sorted.length };
+    }, d => d.year);
+    points.forEach(d => { if (d.score !== undefined) d.rank = yearRank.get(d.year); });
     const known = points.filter(d => d.score !== undefined), first = known[0], last = known[known.length - 1];
+    // Best and worst by score; on a tie the earlier year is kept.
+    const top = known.reduce((a, d) => d.score > a.score ? d : a), bottom = known.reduce((a, d) => d.score < a.score ? d : a);
+    const rankText = r => `rank ${r.at} of ${r.of}`;
 
     // At least two points of scale, so a small wobble doesn't look like a collapse.
     const [lo, hi] = d3.extent(known, d => d.score), mid = (lo + hi) / 2, half = Math.max(1, (hi - lo) / 2 + .3);
@@ -71,7 +80,7 @@ loadHappiness().then(({ rows, ranked, happiness, regionOf, regions, rank }) => {
       .attr("d", d3.line().defined(d => d.score !== undefined).x(d => x(d.year)).y(d => y(d.score))(points));
     chart.append("g").selectAll("circle").data(known).join("circle").attr("class", "trend-dot")
       .attr("cx", d => x(d.year)).attr("cy", d => y(d.score)).attr("r", 4.5)
-      .append("title").text(d => `${d.year}: ${d.score.toFixed(2)}`);
+      .append("title").text(d => `${d.year}: ${d.score.toFixed(2)}, ${rankText(d.rank)}`);
 
     const missing = points.filter(d => d.score === undefined).map(d => d.year);
     const gap = missing.length ? ` No score for ${missing.join(", ")}.` : "";
@@ -81,8 +90,13 @@ loadHappiness().then(({ rows, ranked, happiness, regionOf, regions, rank }) => {
     d3.select("#cTrendNote").text((known.length > 1
       ? `${name} went from ${first.score.toFixed(2)} in ${first.year} to ${last.score.toFixed(2)} in ${last.year}.`
       : `${name} has one score, ${last.score.toFixed(2)} in ${last.year}.`)
+      + (known.length > 1 ? ` Best year ${top.year} (${top.score.toFixed(2)}, ${rankText(top.rank)}); worst year ${bottom.year} (${bottom.score.toFixed(2)}, ${rankText(bottom.rank)}).` : "")
       + `${gap} Each score is the report's three-year average ending in that year.`);
     d3.select("#cTrendTable").selectAll("tr").data(points).join("tr")
-      .html(d => `<td>${d.year}</td><td class="num">${d.score === undefined ? "–" : `<span class="score">${d.score.toFixed(2)}</span>`}</td>`);
+      .html(d => {
+        const tag = known.length < 2 ? "" : d === top ? ` <span class="badge green">Best</span>` : d === bottom ? ` <span class="badge">Worst</span>` : "";
+        return `<td>${d.year}${tag}</td><td class="num">${d.score === undefined ? "–" : `<span class="score">${d.score.toFixed(2)}</span>`}</td>`
+          + `<td class="num">${d.rank ? `${d.rank.at} <span class="muted">of ${d.rank.of}</span>` : "–"}</td>`;
+      });
   }).catch(err => d3.select("#cTrendNote").text(`Couldn't load the score history: ${err.message}.`));
 }).catch(err => loadError("#country", err));
