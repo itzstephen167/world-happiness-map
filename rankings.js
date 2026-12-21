@@ -81,6 +81,26 @@ loadHappiness().then(({ rows, ranked, rank, regions }) => {
     drawMovers();
   }).catch(err => d3.select("#moversNote").text(`Couldn't load the score history: ${err.message}.`));
 
+  // Steadiest and most changeable: the spread (standard deviation) of each country's yearly scores.
+  // Only countries scored in nearly every year count, so a short record can't look steady by accident.
+  historyP.then(history => {
+    const years = new Set(history.map(d => d.year)), need = years.size - 2;
+    const spread = d3.groups(history, d => d.country)
+      .filter(([c, v]) => v.length >= need && rank.has(c))
+      .map(([country, v]) => ({ country, sd: d3.deviation(v, d => d.score), lo: d3.min(v, d => d.score), hi: d3.max(v, d => d.score), n: v.length }))
+      .sort((a, b) => a.sd - b.sd);
+    function fillSpread(sel, data) {
+      d3.select(sel).selectAll("li").data(data).join("li").html("").append("a")
+        .attr("href", d => `country.html?c=${encodeURIComponent(d.country)}`)
+        .attr("title", d => `Scores ranged from ${d.lo.toFixed(2)} to ${d.hi.toFixed(2)} over ${d.n} years`)
+        .html((d, i) => `<span class="rank">${i + 1}</span><span>${d.country}<small class="muted">${d.lo.toFixed(2)}–${d.hi.toFixed(2)} · ${d.n} years</small></span><span class="score">±${d.sd.toFixed(2)}</span>`);
+    }
+    fillSpread("#steadiest", spread.slice(0, 10));
+    fillSpread("#changeable", spread.slice(-10).reverse());
+    const [first, last] = d3.extent(years), gaps = d3.range(first, last + 1).filter(y => !years.has(y));
+    d3.select("#steadyNote").text(`How much each country's score has swung between ${first} and ${last}: ± is the standard deviation of its yearly scores, and the small numbers are its lowest and highest. Covers the ${spread.length} countries scored in at least ${need} of the ${years.size} years${gaps.length ? ` (there is no ${gaps.join(" or ")} data)` : ""}.`);
+  }).catch(err => d3.select("#steadyNote").text(`Couldn't load the score history: ${err.message}.`));
+
   // Full table: sort by any column, filter by name and region, and pick the year
   const regionOf = new Map(rows.map(d => [d.country, d.region]));
   // Ranks and region averages are worked out within the chosen year. Countries that are not in the

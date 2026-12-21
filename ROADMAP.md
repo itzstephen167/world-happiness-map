@@ -47,7 +47,7 @@ All of these can be built from `data/happiness.csv` and `data/happiness_history.
 - [x] 28. Rankings page: choose a year for the full table
 - [x] 29. Map: a play button that steps through the years
 - [x] 30. Country pages: best and worst year, and the rank in each year
-- [ ] 31. Rankings page: the steadiest and most changeable countries since 2011
+- [x] 31. Rankings page: the steadiest and most changeable countries since 2011
 - [ ] 32. Game: a "risen or fallen?" round using the score history
 - [ ] 33. Light / dark switch in the side rail that overrides the system setting, remembered on this device
 - [ ] 34. Data check script: confirms both CSV files have valid scores, years and regions, and agree on 2024
