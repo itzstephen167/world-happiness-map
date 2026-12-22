@@ -63,6 +63,7 @@
         <div class="seg" role="radiogroup" aria-label="Game mode" id="gameMode">
           <button role="radio" data-m="higher">Which is higher?</button>
           <button role="radio" data-m="score">Guess the score</button>
+          <button role="radio" data-m="trend">Risen or fallen?</button>
         </div>
       </div>
       <div class="game-pair" id="gamePair">
@@ -76,6 +77,13 @@
           <label for="soloRange">Your guess <output id="soloOut">5.0</output></label>
           <input type="range" id="soloRange" min="0" max="10" step="0.1" value="5">
           <button class="btn soft" id="soloGo">Guess</button>
+        </div>
+      </div>
+      <div class="game-solo" id="gameTrend" hidden>
+        <div class="game-card"><span class="game-name" id="trendName"></span><span class="muted game-region" id="trendYears"></span><span class="game-score" id="trendScore"></span></div>
+        <div class="game-guess" id="trendPicks" role="group" aria-label="Has the score risen or fallen?">
+          <button class="btn soft" data-dir="1">↑ Risen</button>
+          <button class="btn soft" data-dir="-1">↓ Fallen</button>
         </div>
       </div>
       <p class="game-result" id="gameResult" aria-live="polite"></p>

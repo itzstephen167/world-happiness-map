@@ -1,13 +1,28 @@
-// The game page: pick which of two countries scores higher, or guess one country's score, with a running score.
+// The game page: pick which of two countries scores higher, guess one country's score, or say whether a
+// country's score rose or fell between two years, with a running score.
 // Best streaks are remembered per mode on this device.
-loadHappiness().then(({ rows }) => {
+// Without the history file the "risen or fallen?" round is hidden; the other rounds still work.
+const loadHistory = d3.csv("data/happiness_history.csv", d => ({ country: d.country, year: +d.year, score: +d.score })).catch(() => []);
+Promise.all([loadHappiness(), loadHistory]).then(([{ rows, regionOf }, history]) => {
   const url = c => `country.html?c=${encodeURIComponent(c)}`;
   const picks = d3.selectAll(".game-pick");
   const CLOSE = 0.5; // a score guess counts when it is within half a point
+  const MIN_GAP = 5, MIN_CHANGE = 0.2; // risen-or-fallen rounds: years apart, and the smallest change worth asking about
+  const MODES = {
+    higher: { title: "Which scores higher?", panel: "#gamePair", next: "Next pair →",
+      sub: "Two countries, one guess. Pick the one with the higher happiness score.",
+      note: "Pairs never tie. Scores come from the same dataset as the map." },
+    score: { title: "Guess the score", panel: "#gameSolo", next: "Next country →",
+      sub: `One country at a time. Guess its happiness score; within ${CLOSE} of the real one counts.`,
+      note: "Scores run from 0 to 10; most countries sit between 4 and 7.5." },
+    trend: { title: "Risen or fallen?", panel: "#gameTrend", next: "Next country →",
+      sub: "One country, two years. Did its happiness score go up or down in between?",
+      note: `The two years are at least ${MIN_GAP} apart and the score changed by at least ${MIN_CHANGE}. Rises and falls are equally likely. There is no 2013 data.` },
+  };
   const BEST_KEY = "whm-game-best";
   let bests = {};
   try { bests = JSON.parse(localStorage.getItem(BEST_KEY)) || {}; } catch (e) {}
-  let mode = "higher", pair, solo, answered, round = 0, right = 0, streak = 0, best = bests[mode] || 0;
+  let mode = "higher", pair, solo, trend, answered, round = 0, right = 0, streak = 0, best = bests[mode] || 0;
 
   // Two different countries with different scores, so there is always one right answer.
   function draw() {
@@ -17,6 +32,21 @@ loadHappiness().then(({ rows }) => {
       b = rows[Math.floor(Math.random() * rows.length)];
     } while (a === b || a.score === b.score);
     return [a, b];
+  }
+
+  // Every pair of years a country could be asked about, split into rises and falls
+  const changes = { up: [], down: [] };
+  d3.group(history.filter(d => regionOf.has(d.country)), d => d.country).forEach((v, country) => {
+    v.forEach(a => v.forEach(b => {
+      const diff = b.score - a.score;
+      if (b.year - a.year >= MIN_GAP && Math.abs(diff) >= MIN_CHANGE) changes[diff > 0 ? "up" : "down"].push({ country, a, b, diff });
+    }));
+  });
+  const hasTrend = changes.up.length > 0 && changes.down.length > 0;
+  // The direction is a coin toss first, so always answering "risen" is no better than guessing.
+  function drawTrend() {
+    const list = changes[Math.random() < 0.5 ? "up" : "down"];
+    return list[Math.floor(Math.random() * list.length)];
   }
 
   function next() {
@@ -31,6 +61,14 @@ loadHappiness().then(({ rows }) => {
       d3.select("#soloScore").text("?");
       d3.select("#soloGo").property("disabled", false);
       d3.select("#soloRange").property("disabled", false);
+      return;
+    }
+    if (mode === "trend") {
+      trend = drawTrend();
+      d3.select("#trendName").text(trend.country);
+      d3.select("#trendYears").text(`${regionOf.get(trend.country)} · ${trend.a.year} to ${trend.b.year}`);
+      d3.select("#trendScore").text(`${trend.a.score.toFixed(2)} → ?`);
+      d3.selectAll("#trendPicks button").property("disabled", false);
       return;
     }
     pair = draw();
@@ -70,6 +108,20 @@ loadHappiness().then(({ rows }) => {
     d3.select("#gameNext").attr("hidden", null).node().focus();
   }
 
+  // Risen-or-fallen round: dir is 1 for risen, -1 for fallen
+  function guessTrend(dir) {
+    if (answered) return;
+    answered = true;
+    const { country, a, b, diff } = trend, ok = Math.sign(diff) === dir;
+    score(ok);
+    d3.select("#trendScore").text(`${a.score.toFixed(2)} → ${b.score.toFixed(2)}`);
+    d3.selectAll("#trendPicks button").property("disabled", true);
+    d3.select("#gameResult").html(`${ok ? "Correct!" : "Not this time."} <a href="${url(country)}"></a> ${diff > 0 ? "rose" : "fell"} by ${Math.abs(diff).toFixed(2)}, from ${a.score.toFixed(2)} in ${a.year} to ${b.score.toFixed(2)} in ${b.year}.`)
+      .select("a").text(country);
+    tally();
+    d3.select("#gameNext").attr("hidden", null).node().focus();
+  }
+
   function score(ok) {
     right += ok; streak = ok ? streak + 1 : 0;
     if (streak > best) {
@@ -90,21 +142,24 @@ loadHappiness().then(({ rows }) => {
     mode = m; round = right = streak = 0; best = bests[mode] || 0;
     d3.selectAll("#gameMode button").classed("on", function () { return this.dataset.m === mode; })
       .attr("aria-checked", function () { return this.dataset.m === mode; });
-    d3.select("#gamePair").attr("hidden", mode === "score" ? "" : null);
-    d3.select("#gameSolo").attr("hidden", mode === "score" ? null : "");
-    d3.select("h1").text(mode === "score" ? "Guess the score" : "Which scores higher?");
-    d3.select("#gameSub").text(mode === "score" ? `One country at a time. Guess its happiness score; within ${CLOSE} of the real one counts.` : "Two countries, one guess. Pick the one with the higher happiness score.");
-    d3.select("#gameNext").text(mode === "score" ? "Next country →" : "Next pair →");
-    d3.select("#gameNote").text(mode === "score" ? `Scores run from 0 to 10; most countries sit between 4 and 7.5.` : "Pairs never tie. Scores come from the same dataset as the map.");
+    const text = MODES[mode];
+    Object.values(MODES).forEach(o => d3.select(o.panel).attr("hidden", o === text ? null : ""));
+    d3.select("h1").text(text.title);
+    d3.select("#gameSub").text(text.sub);
+    d3.select("#gameNext").text(text.next);
+    d3.select("#gameNote").text(text.note);
     next(); tally();
   }
 
   picks.on("click", (e, d) => guess(d));
   d3.select("#soloRange").on("input", function () { d3.select("#soloOut").text((+this.value).toFixed(1)); });
   d3.select("#soloGo").on("click", guessScore);
+  d3.selectAll("#trendPicks button").on("click", function () { guessTrend(+this.dataset.dir); });
   d3.select("#gameNext").on("click", next);
   d3.selectAll("#gameMode button").on("click", function () { setMode(this.dataset.m); });
   // Start over clears this round's score; the remembered best streak stays.
   d3.select("#gameReset").on("click", () => setMode(mode));
-  setMode(new URLSearchParams(location.search).get("mode") === "score" ? "score" : "higher");
+  if (!hasTrend) d3.select('#gameMode [data-m="trend"]').attr("hidden", "");
+  const asked = new URLSearchParams(location.search).get("mode");
+  setMode(Object.hasOwn(MODES, asked) && (asked !== "trend" || hasTrend) ? asked : "higher");
 }).catch(err => loadError("#game .card", err));
