@@ -10,6 +10,7 @@ document.write('<base href="' + (location.hostname.endsWith('github.io') ? '/' +
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="color-scheme" content="light dark">
+<script>try { const t = localStorage.getItem("world-happiness-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}</script>
 <title>Page not found — World Happiness Map</title>
 <meta name="description" content="That page isn't part of the World Happiness Map. Pick up again from the map, rankings, regions, compare, game or about pages.">
 <meta property="og:type" content="website">
@@ -83,6 +84,7 @@ document.write('<base href="' + (location.hostname.endsWith('github.io') ? '/' +
   </footer>
 </main>
 
+<script src="common.js"></script>
 <script>
 // Show the address that was asked for (as text, never as HTML).
 document.getElementById("missingPath").textContent = location.pathname;

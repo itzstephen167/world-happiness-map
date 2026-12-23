@@ -13,9 +13,9 @@
   --focus: #6a4cf5;
   color-scheme: light;
 }
-/* Dark mode follows the system setting. */
+/* Dark mode follows the system setting, unless the rail's theme switch has picked light or dark. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --canvas: #12151c; --card: #1c202b; --ink: #e6e8ee; --muted: #9aa0ad; --line: #2a2f3c; --surface: #242936;
     --dark: #323a4f; --purple-soft: #2c2650; --accent: #6baed6; --nodata: #3a4050; --stroke: #1c202b;
     --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 24px rgba(0, 0, 0, .25);
@@ -23,6 +23,14 @@
     --badge-bg: #3d3514; --badge-ink: #f3d86b; --green-bg: #133a29; --green-ink: #7fd9a8; --purple-ink: #c2b4ff; --soft-hover: #383063; --focus: #a996ff;
     color-scheme: dark;
   }
+}
+:root[data-theme="dark"] {
+  --canvas: #12151c; --card: #1c202b; --ink: #e6e8ee; --muted: #9aa0ad; --line: #2a2f3c; --surface: #242936;
+  --dark: #323a4f; --purple-soft: #2c2650; --accent: #6baed6; --nodata: #3a4050; --stroke: #1c202b;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 24px rgba(0, 0, 0, .25);
+  --lift: 0 1px 2px rgba(0, 0, 0, .35), 0 4px 14px rgba(0, 0, 0, .3);
+  --badge-bg: #3d3514; --badge-ink: #f3d86b; --green-bg: #133a29; --green-ink: #7fd9a8; --purple-ink: #c2b4ff; --soft-hover: #383063; --focus: #a996ff;
+  color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 24px; }
@@ -46,14 +54,20 @@ code { font-size: .86em; background: var(--surface); border: 1px solid var(--lin
 .rail-gh { background: var(--purple); color: #fff; }
 .rail-gh:hover { background: var(--purple-dark); }
 .rail-gh svg { width: 22px; height: 22px; fill: currentColor; }
+.rail-theme { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; margin-bottom: 10px; border: 0; background: none; color: var(--ink); transition: background .15s; }
+.rail-theme:hover { background: var(--surface); }
+.rail-theme svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
 main { margin-left: 84px; padding: 40px clamp(16px, 4vw, 56px) 32px; max-width: 1340px; }
 main > section + section { margin-top: 28px; }
 @media (max-width: 860px) {
-  .rail { position: sticky; top: 0; bottom: auto; width: 100%; height: 64px; flex-direction: row; border-radius: 0 0 18px 18px; padding: 0 12px; }
-  .rail-logo { width: 36px; height: 36px; }
-  .rail-nav { margin: 0 auto; flex-direction: row; gap: 4px; }
-  .rail-nav a, .rail-gh { width: 42px; height: 42px; border-radius: 11px; }
+  .rail { position: sticky; top: 0; bottom: auto; width: 100%; height: 64px; flex-direction: row; border-radius: 0 0 18px 18px; padding: 0 12px; gap: 4px; }
+  .rail-logo { width: 36px; height: 36px; flex: none; }
+  /* The page links scroll sideways when they don't all fit, so the bar never pushes the page wider. */
+  .rail-nav { margin: 0 auto; flex-direction: row; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .rail-nav::-webkit-scrollbar { display: none; }
+  .rail-nav a, .rail-gh, .rail-theme { width: 42px; height: 42px; border-radius: 11px; flex: none; }
+  .rail-theme { margin: 0; }
   main { margin-left: 0; padding-top: 24px; }
 }
 
@@ -290,7 +304,8 @@ footer { margin-top: 36px; padding-top: 18px; border-top: 1px solid var(--line);
 
 /* Printing: a light page with the data and none of the controls. */
 @media print {
-  :root {
+  /* Doubled so the light palette also beats the dark theme rules above. */
+  :root:root {
     --canvas: #fff; --card: #fff; --ink: #262a35; --muted: #5f6472; --line: #e2e4ea; --surface: #f7f8fa;
     --dark: #1f2433; --purple-soft: #efebff; --accent: #08519c; --nodata: #dfe2e8; --stroke: #fff;
     --shadow: none; --lift: none;
