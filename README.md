@@ -32,4 +32,10 @@ Then open http://localhost:8000.
 python3 data/build_happiness.py
 ```
 
+Then check the result: valid scores, years and regions, no duplicates, and both files agreeing on 2024.
+
+```bash
+python3 data/check_happiness.py
+```
+
 Country names follow common English usage; the few map shapes with different names (e.g. `Macedonia`, `Dem. Rep. Congo`) are renamed in `app.js`.

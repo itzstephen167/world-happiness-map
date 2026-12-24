@@ -50,4 +50,17 @@ All of these can be built from `data/happiness.csv` and `data/happiness_history.
 - [x] 31. Rankings page: the steadiest and most changeable countries since 2011
 - [x] 32. Game: a "risen or fallen?" round using the score history
 - [x] 33. Light / dark switch in the side rail that overrides the system setting, remembered on this device
-- [ ] 34. Data check script: confirms both CSV files have valid scores, years and regions, and agree on 2024
+- [x] 34. Data check script: confirms both CSV files have valid scores, years and regions, and agree on 2024
+
+## Sharing and going deeper
+
+All of these can be built from the two CSV files already here. There is no 2013 data: show the gap, never fill it in.
+
+- [ ] 35. Rankings page: shareable links that keep the table's year, region, search and sort
+- [ ] 36. Map: shareable links that open on a chosen year
+- [ ] 37. Regions page: line chart of every regional average from 2011 to 2024
+- [ ] 38. Country pages: "similar journeys" list of the countries whose score history is closest to this one
+- [ ] 39. Country pages: download the country's score and rank history as CSV
+- [ ] 40. Rankings page: the biggest single-year jumps and drops in the score history
+- [ ] 41. Game: a "put them in order" round that ranks four countries from happiest to least happy
+- [ ] 42. Map: list the scored countries that are too small to have a shape on the map, with links to their pages
