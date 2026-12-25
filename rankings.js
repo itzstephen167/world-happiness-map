@@ -161,9 +161,43 @@ loadHappiness().then(({ rows, ranked, rank, regions }) => {
     sortDir = k === sortKey ? -sortDir : firstDir[k];
     sortKey = k;
     drawTable();
+    saveUrlSoon();
   });
-  d3.select("#tableSearch").on("input", drawTable);
-  regionSel.on("change", drawTable);
+  d3.select("#tableSearch").on("input", () => { drawTable(); saveUrlSoon(); });
+  regionSel.on("change", () => { drawTable(); saveUrlSoon(); });
+
+  // Shareable links: ?year=, ?region=, ?q= (search) and ?sort= (a column, with "-" in front for descending).
+  // Settings left at their defaults stay out of the link, and values the table doesn't have are ignored.
+  const query = new URLSearchParams(location.search);
+  let linkYear = query.get("year"); // held until the history file has loaded
+  if (regions.has(query.get("region"))) regionSel.property("value", query.get("region"));
+  d3.select("#tableSearch").property("value", query.get("q") || "");
+  const [, minus, linkSort] = /^(-?)(.*)$/.exec(query.get("sort") || "");
+  if (Object.hasOwn(firstDir, linkSort)) { sortKey = linkSort; sortDir = minus ? -1 : 1; }
+
+  function shareUrl() {
+    const q = new URLSearchParams(), needle = d3.select("#tableSearch").property("value").trim(), region = regionSel.property("value");
+    if (tableYear || linkYear) q.set("year", tableYear || linkYear);
+    if (region) q.set("region", region);
+    if (needle) q.set("q", needle);
+    if (sortKey !== "rank" || sortDir !== 1) q.set("sort", (sortDir < 0 ? "-" : "") + sortKey);
+    const qs = q.toString();
+    return location.pathname + (qs ? "?" + qs : "");
+  }
+  let urlTimer = 0;
+  function saveUrlSoon() {
+    clearTimeout(urlTimer);
+    urlTimer = setTimeout(() => history.replaceState(null, "", shareUrl() + location.hash), 300);
+  }
+  // The copied link ends in #all so it opens at the table rather than the top of the page
+  d3.select("#tableShare").on("click", () => {
+    const btn = d3.select("#tableShare");
+    const done = msg => { btn.text(msg); setTimeout(() => btn.text("Copy link"), 1600); };
+    clearTimeout(urlTimer);
+    history.replaceState(null, "", shareUrl() + "#all");
+    if (navigator.clipboard) navigator.clipboard.writeText(location.origin + shareUrl() + "#all").then(() => done("Copied"), () => done("Use address bar"));
+    else done("Use address bar");
+  });
 
   // Year picker: the latest year comes from happiness.csv, earlier ones from the history file
   const yearSel = d3.select("#tableYear");
@@ -172,13 +206,18 @@ loadHappiness().then(({ rows, ranked, rank, regions }) => {
     const [latest, ...earlier] = [...byYear.keys()].sort(d3.descending); // the newest history year matches happiness.csv
     yearSel.selectAll("option").data(["", ...earlier]).join("option")
       .attr("value", d => d).text(d => d ? String(d) : `${latest} (latest)`);
-    yearSel.property("disabled", false).on("change", () => {
+    function setYear() {
       tableYear = +yearSel.property("value") || null;
       table = tableYear ? tableFor(byYear.get(tableYear)) : tableFor(rows);
       d3.select("#tableBadge").text(tableYear ? `Scores for ${tableYear}` : "WHR 2025");
       drawTable();
-    });
-  }).catch(() => yearSel.style("display", "none"));
+    }
+    yearSel.property("disabled", false).on("change", () => { setYear(); saveUrlSoon(); });
+    if (earlier.includes(+linkYear)) { yearSel.property("value", +linkYear); setYear(); }
+    linkYear = null;
+    // The lists above the table have only just filled in, so line a #all link up with the table again
+    if (location.hash === "#all") document.getElementById("all").scrollIntoView();
+  }).catch(() => { linkYear = null; yearSel.style("display", "none"); });
 
   // CSV export: the rows on screen, with the current filter and sort applied
   const csvCell = v => /[",\n]/.test(v) ? `"${String(v).replace(/"/g, '""')}"` : v;

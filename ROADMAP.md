@@ -56,7 +56,7 @@ All of these can be built from `data/happiness.csv` and `data/happiness_history.
 
 All of these can be built from the two CSV files already here. There is no 2013 data: show the gap, never fill it in.
 
-- [ ] 35. Rankings page: shareable links that keep the table's year, region, search and sort
+- [x] 35. Rankings page: shareable links that keep the table's year, region, search and sort
 - [ ] 36. Map: shareable links that open on a chosen year
 - [ ] 37. Regions page: line chart of every regional average from 2011 to 2024
 - [ ] 38. Country pages: "similar journeys" list of the countries whose score history is closest to this one
