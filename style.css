@@ -102,7 +102,7 @@ a.btn, .rank-list a { text-decoration: none; }
 .icon-btn { width: 42px; height: 42px; border-radius: 12px; border: 0; background: var(--card); display: grid; place-items: center; color: var(--ink); box-shadow: var(--lift); }
 .icon-btn:hover { background: var(--surface); }
 .icon-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-.controls { display: flex; gap: 10px; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; }
 button:focus-visible, input:focus-visible, summary:focus-visible, main a:focus-visible, .rail a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 /* Skip link: first thing a keyboard user reaches, hidden until focused. */

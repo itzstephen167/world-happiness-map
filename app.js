@@ -41,6 +41,31 @@ Promise.all([
 
   let selected = null;
 
+  // Shareable links: ?c= (the selected country) and ?year= (an earlier year; the latest stays out of the link).
+  const query = new URLSearchParams(location.search);
+  let linkYear = query.get("year"); // held until the history file has loaded
+  let shownYear = null; // null means the latest year
+  function shareUrl() {
+    const q = new URLSearchParams();
+    if (selected) q.set("c", selected);
+    if (shownYear || linkYear) q.set("year", shownYear || linkYear);
+    const qs = q.toString();
+    return location.pathname + (qs ? "?" + qs : "");
+  }
+  let urlTimer = 0;
+  function saveUrlSoon() {
+    clearTimeout(urlTimer);
+    urlTimer = setTimeout(() => history.replaceState(null, "", shareUrl()), 300);
+  }
+  d3.select("#mapShare").on("click", () => {
+    const btn = d3.select("#mapShare");
+    const done = msg => { btn.text(msg); setTimeout(() => btn.text("Copy link"), 1600); };
+    clearTimeout(urlTimer);
+    history.replaceState(null, "", shareUrl());
+    if (navigator.clipboard) navigator.clipboard.writeText(location.origin + shareUrl()).then(() => done("Copied"), () => done("Use address bar"));
+    else done("Use address bar");
+  });
+
   const paths = g.selectAll("path")
     .data(countries.features)
     .join("path")
@@ -80,7 +105,7 @@ Promise.all([
     selected = name;
     paths.classed("selected", d => d.properties.name === name);
     // Keep the selection in the URL so the address bar is always a shareable link.
-    history.replaceState(null, "", name ? "?c=" + encodeURIComponent(name) : location.pathname);
+    history.replaceState(null, "", shareUrl());
     const detail = d3.select("#detail");
     if (!name) {
       detail.html("<h2>Select a country</h2><p class='muted'>Click the map or search for a country.</p>");
@@ -230,6 +255,7 @@ Promise.all([
     function setYear(i) {
       const y = years[i];
       shown = y === latest ? happiness : byYear.get(y);
+      shownYear = y === latest ? null : y;
       paths.attr("fill", d => fill(d.properties.name));
       d3.select("#yearLabel").text(y);
       slider.attr("aria-valuetext", y);
@@ -247,20 +273,25 @@ Promise.all([
       const i = +slider.property("value") + 1;
       slider.property("value", i);
       setYear(i);
+      saveUrlSoon();
       if (i >= years.length - 1) stop();
     }
     play.on("click", () => {
       if (timer) return stop();
       // From the latest year, start again at the first.
-      if (+slider.property("value") >= years.length - 1) { slider.property("value", 0); setYear(0); }
+      if (+slider.property("value") >= years.length - 1) { slider.property("value", 0); setYear(0); saveUrlSoon(); }
       play.text("Pause").attr("aria-pressed", "true");
       timer = setInterval(step, 1000);
     });
-    slider.on("input", function () { stop(); setYear(+this.value); });
-    setYear(years.length - 1);
-  }).catch(err => d3.select("#yearNote").text(`Couldn't load the score history: ${err.message}.`));
+    slider.on("input", function () { stop(); setYear(+this.value); saveUrlSoon(); });
+    // A linked year opens on that year; one the report doesn't have opens on the latest.
+    const start = years.includes(+linkYear) ? years.indexOf(+linkYear) : years.length - 1;
+    linkYear = null;
+    slider.property("value", start);
+    setYear(start);
+  }).catch(err => { linkYear = null; d3.select("#yearNote").text(`Couldn't load the score history: ${err.message}.`); });
 
   // Arriving from a ranking or a shared link: index.html?c=Finland opens that country.
-  const linked = new URLSearchParams(location.search).get("c");
+  const linked = query.get("c");
   if (happiness.has(linked)) select(linked, true);
 }).catch(err => loadError("#detail", err));
