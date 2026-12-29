@@ -58,7 +58,7 @@ All of these can be built from the two CSV files already here. There is no 2013 
 
 - [x] 35. Rankings page: shareable links that keep the table's year, region, search and sort
 - [x] 36. Map: shareable links that open on a chosen year
-- [ ] 37. Regions page: line chart of every regional average from 2011 to 2024
+- [x] 37. Regions page: line chart of every regional average from 2011 to 2024
 - [ ] 38. Country pages: "similar journeys" list of the countries whose score history is closest to this one
 - [ ] 39. Country pages: download the country's score and rank history as CSV
 - [ ] 40. Rankings page: the biggest single-year jumps and drops in the score history

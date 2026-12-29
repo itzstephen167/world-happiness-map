@@ -228,6 +228,14 @@ main:focus { outline: none; } /* focused only as the skip link's target */
 .region-bar .score { background: var(--card); }
 .region-big { font: 600 2.6rem/1.1 var(--display); color: var(--accent); margin: 14px 0 4px; font-variant-numeric: tabular-nums; }
 .region-list { margin-top: 14px; }
+.reg-trend { cursor: pointer; }
+.reg-trend .reg-hit { fill: none; stroke: transparent; stroke-width: 12; }
+.reg-trend:not(.on) .trend-line { stroke: var(--muted); stroke-width: 1.8; opacity: .5; }
+.reg-trend:not(.on):hover .trend-line { opacity: 1; }
+.reg-trend:not(.on) .trend-dot { display: none; }
+.reg-trend.on .dist-label { fill: var(--purple-ink); font-weight: 600; }
+#regTrendHead th { padding: 10px 14px; }
+@media (max-width: 640px) { #regTrendHead th { padding: 10px 5px; } }
 @media (max-width: 640px) { .region-bar { grid-template-columns: 1fr auto; gap: 6px 10px; } .region-track { grid-column: 1 / -1; grid-row: 2; } }
 
 /* game page */

@@ -74,6 +74,25 @@
     </div>
   </section>
 
+  <section id="regionTrend" class="card">
+    <div class="card-head">
+      <h2>Every region since 2011</h2>
+      <select id="trendPick" class="country-pick" aria-label="Region to highlight on the chart"></select>
+    </div>
+    <svg id="regTrend" class="dist" viewBox="0 0 720 400" role="img" aria-labelledby="regTrendNote"></svg>
+    <p class="note" id="regTrendNote"></p>
+    <details class="data-table">
+      <summary>Show the chart as a table</summary>
+      <div class="table-wrap">
+        <table class="rank-table">
+          <caption>Regional average score by report year</caption>
+          <thead><tr id="regTrendHead"></tr></thead>
+          <tbody id="regTrendTable"></tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+
   <section id="regionChange" class="card">
     <div class="card-head"><h2>Change since 2011</h2><span class="badge purple">WHR 2012–2025</span></div>
     <div class="data-table">
