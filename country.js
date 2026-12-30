@@ -98,5 +98,20 @@ loadHappiness().then(({ rows, ranked, happiness, regionOf, regions, rank }) => {
         return `<td>${d.year}${tag}</td><td class="num">${d.score === undefined ? "–" : `<span class="score">${d.score.toFixed(2)}</span>`}</td>`
           + `<td class="num">${d.rank ? `${d.rank.at} <span class="muted">of ${d.rank.of}</span>` : "–"}</td>`;
       });
+
+    // Similar journeys: the average gap between the two scores over the years both countries have one.
+    // Pairs with fewer than eight years in common are left out, so a short history can't win by luck.
+    const MIN_SHARED = 8;
+    const similar = d3.groups(history.filter(d => d.country !== name && happiness.has(d.country) && own.has(d.year)), d => d.country)
+      .filter(([, v]) => v.length >= MIN_SHARED)
+      .map(([country, v]) => ({ country, years: v.length, gap: d3.mean(v, d => Math.abs(d.score - own.get(d.year))) }))
+      .sort((a, b) => a.gap - b.gap).slice(0, 5);
+    d3.select("#cSimilar").attr("hidden", null);
+    d3.select("#cSimilarNote").text(similar.length
+      ? `The five countries whose scores stayed closest to ${name}'s, by the average gap across the years they share. Choose one to see both histories on one chart.`
+      : `${name} has only ${known.length} ${known.length === 1 ? "year" : "years"} of scores, too few to compare fairly. This needs at least ${MIN_SHARED}.`);
+    d3.select("#cSimilarList").selectAll("li").data(similar).join("li").append("a")
+      .attr("href", d => `compare.html?a=${encodeURIComponent(name)}&b=${encodeURIComponent(d.country)}`)
+      .html((d, i) => `<span class="rank">${i + 1}</span><span>${d.country} <span class="muted">${d.years} years</span></span><span class="score">${d.gap.toFixed(2)} apart</span>`);
   }).catch(err => d3.select("#cTrendNote").text(`Couldn't load the score history: ${err.message}.`));
 }).catch(err => loadError("#country", err));
