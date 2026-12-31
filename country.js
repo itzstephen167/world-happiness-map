@@ -99,6 +99,24 @@ loadHappiness().then(({ rows, ranked, happiness, regionOf, regions, rank }) => {
           + `<td class="num">${d.rank ? `${d.rank.at} <span class="muted">of ${d.rank.of}</span>` : "–"}</td>`;
       });
 
+    // CSV export: one row per year, as in the table. Years without a score keep their row, with the values left blank.
+    const csvCell = v => /[",\n]/.test(v) ? `"${String(v).replace(/"/g, '""')}"` : v;
+    function historyCsv() {
+      const lines = points.map(d => [name, d.year, ...(d.rank ? [d.score.toFixed(3), d.rank.at, d.rank.of] : ["", "", ""])].map(csvCell).join(","));
+      return ["country,year,score,world_rank,countries_ranked", ...lines].join("\n") + "\n";
+    }
+    d3.select("#cCsv").property("disabled", false).on("click", () => {
+      // Accents are dropped rather than the whole letter, so Côte d'Ivoire saves as cote-d-ivoire
+      const slug = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([historyCsv()], { type: "text/csv;charset=utf-8" }));
+      a.download = `happiness-history-${slug}.csv`;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(a.href);
+    });
+
     // Similar journeys: the average gap between the two scores over the years both countries have one.
     // Pairs with fewer than eight years in common are left out, so a short history can't win by luck.
     const MIN_SHARED = 8;
