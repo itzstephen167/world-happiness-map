@@ -81,6 +81,29 @@ loadHappiness().then(({ rows, ranked, rank, regions }) => {
     drawMovers();
   }).catch(err => d3.select("#moversNote").text(`Couldn't load the score history: ${err.message}.`));
 
+  // Biggest single-year jumps and drops: every pair of back-to-back years for every country, so one country
+  // can appear more than once. With no 2013 data, 2012 to 2014 is a two-year step and is left out.
+  historyP.then(history => {
+    const steps = d3.groups(history, d => d.country).flatMap(([country, v]) =>
+      d3.pairs(d3.sort(v, d => d.year), (a, b) => ({ country, from: a, to: b, change: b.score - a.score })))
+      .filter(d => d.to.year - d.from.year === 1)
+      .sort((a, b) => b.change - a.change);
+    function fillJumps(sel, data) {
+      const li = d3.select(sel).selectAll("li").data(data).join("li").html("");
+      li.each(function (d, i) {
+        // Countries missing from the latest data have no page of their own, so they are listed without a link
+        const row = d3.select(this).append(rank.has(d.country) ? "a" : "div").attr("class", "rank-row");
+        if (rank.has(d.country)) row.attr("href", `country.html?c=${encodeURIComponent(d.country)}`);
+        row.html(`<span class="rank">${i + 1}</span><span>${d.country}<small class="muted">${d.from.year}–${d.to.year} · ${d.from.score.toFixed(2)} → ${d.to.score.toFixed(2)}</small></span><span class="score">${d.change >= 0 ? "+" : "−"}${Math.abs(d.change).toFixed(2)}</span>`);
+      });
+    }
+    fillJumps("#jumpsUp", steps.slice(0, 10));
+    fillJumps("#jumpsDown", steps.slice(-10).reverse());
+    const years = new Set(history.map(d => d.year)), [first, last] = d3.extent(years);
+    const gaps = d3.range(first, last + 1).filter(y => !years.has(y));
+    d3.select("#jumpsNote").text(`The largest changes from one year to the next between ${first} and ${last}, out of ${steps.length.toLocaleString("en-GB")} back-to-back pairs of years.${gaps.length ? ` There is no ${gaps.join(" or ")} data, so steps across that gap are left out.` : ""} Each year's score is the report's three-year average ending in that year.`);
+  }).catch(err => d3.select("#jumpsNote").text(`Couldn't load the score history: ${err.message}.`));
+
   // Steadiest and most changeable: the spread (standard deviation) of each country's yearly scores.
   // Only countries scored in nearly every year count, so a short record can't look steady by accident.
   historyP.then(history => {

@@ -296,7 +296,7 @@ main:focus { outline: none; } /* focused only as the skip link's target */
 @media (max-width: 760px) { .pair { grid-template-columns: 1fr; } }
 .rank-list { margin: 0; padding: 0; list-style: none; counter-reset: rank; }
 .rank-list li + li { border-top: 1px solid var(--line); }
-.rank-list a { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 12px; width: 100%; border: 0; background: none; padding: 10px 8px; border-radius: 12px; text-align: left; color: var(--ink); }
+.rank-list a, .rank-list .rank-row { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 12px; width: 100%; border: 0; background: none; padding: 10px 8px; border-radius: 12px; text-align: left; color: var(--ink); }
 .rank-list a:hover, .rank-list a:focus-visible { background: var(--surface); }
 .movers small { display: block; font-size: .8rem; font-variant-numeric: tabular-nums; }
 .movers-pick { align-items: center; margin: 0 0 6px; }
