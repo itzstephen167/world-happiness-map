@@ -65,6 +65,7 @@
           <button role="radio" data-m="higher">Which is higher?</button>
           <button role="radio" data-m="score">Guess the score</button>
           <button role="radio" data-m="trend">Risen or fallen?</button>
+          <button role="radio" data-m="order">Put in order</button>
         </div>
       </div>
       <div class="game-pair" id="gamePair">
@@ -86,6 +87,15 @@
           <button class="btn soft" data-dir="1">↑ Risen</button>
           <button class="btn soft" data-dir="-1">↓ Fallen</button>
         </div>
+      </div>
+      <div class="game-solo" id="gameOrder" hidden>
+        <div class="game-order" role="group" aria-label="Choose the countries from happiest to least happy">
+          <button class="game-pick"><span class="game-name"></span><span class="muted game-region"></span><span class="game-score" aria-hidden="true"></span></button>
+          <button class="game-pick"><span class="game-name"></span><span class="muted game-region"></span><span class="game-score" aria-hidden="true"></span></button>
+          <button class="game-pick"><span class="game-name"></span><span class="muted game-region"></span><span class="game-score" aria-hidden="true"></span></button>
+          <button class="game-pick"><span class="game-name"></span><span class="muted game-region"></span><span class="game-score" aria-hidden="true"></span></button>
+        </div>
+        <div class="game-guess"><button class="btn soft" id="orderGo" disabled>Check order</button></div>
       </div>
       <p class="game-result" id="gameResult" aria-live="polite"></p>
       <div class="controls"><button class="btn soft" id="gameNext" hidden>Next pair →</button></div>

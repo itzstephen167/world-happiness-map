@@ -262,6 +262,9 @@ main:focus { outline: none; } /* focused only as the skip link's target */
 .seg button { font: 500 .85rem var(--sans); padding: 7px 12px; border-radius: 10px; border: 0; background: transparent; color: var(--ink); cursor: pointer; }
 .seg button:hover { background: var(--card); }
 .seg button.on { background: var(--dark); color: #fff; }
+.game-order { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.game-order .game-pick[aria-pressed="true"]:not(:disabled) { border-color: var(--purple); }
+@media (max-width: 600px) { .game-order { gap: 10px; } .game-order .game-pick { padding: 14px 16px; } .game-order .game-name { font-size: 1.05rem; overflow-wrap: anywhere; } .game-order .game-score { font-size: 1.7rem; } }
 .game-solo { display: grid; gap: 14px; margin: 6px 0 16px; }
 .game-card { display: flex; flex-direction: column; gap: 4px; background: var(--surface); border-radius: 16px; padding: 18px 20px; }
 .game-guess { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }

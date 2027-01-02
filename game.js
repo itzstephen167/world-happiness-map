@@ -1,13 +1,15 @@
-// The game page: pick which of two countries scores higher, guess one country's score, or say whether a
-// country's score rose or fell between two years, with a running score.
+// The game page: pick which of two countries scores higher, guess one country's score, say whether a
+// country's score rose or fell between two years, or rank four countries, with a running score.
 // Best streaks are remembered per mode on this device.
 // Without the history file the "risen or fallen?" round is hidden; the other rounds still work.
 const loadHistory = d3.csv("data/happiness_history.csv", d => ({ country: d.country, year: +d.year, score: +d.score })).catch(() => []);
 Promise.all([loadHappiness(), loadHistory]).then(([{ rows, regionOf }, history]) => {
   const url = c => `country.html?c=${encodeURIComponent(c)}`;
-  const picks = d3.selectAll(".game-pick");
+  const picks = d3.selectAll("#gamePair .game-pick"), orderPicks = d3.selectAll("#gameOrder .game-pick");
   const CLOSE = 0.5; // a score guess counts when it is within half a point
   const MIN_GAP = 5, MIN_CHANGE = 0.2; // risen-or-fallen rounds: years apart, and the smallest change worth asking about
+  const ORDER_GAP = 0.1; // put-in-order rounds: the smallest gap between any two of the four scores
+  const PLACES = ["1st", "2nd", "3rd", "4th"];
   const MODES = {
     higher: { title: "Which scores higher?", panel: "#gamePair", next: "Next pair →",
       sub: "Two countries, one guess. Pick the one with the higher happiness score.",
@@ -18,11 +20,14 @@ Promise.all([loadHappiness(), loadHistory]).then(([{ rows, regionOf }, history])
     trend: { title: "Risen or fallen?", panel: "#gameTrend", next: "Next country →",
       sub: "One country, two years. Did its happiness score go up or down in between?",
       note: `The two years are at least ${MIN_GAP} apart and the score changed by at least ${MIN_CHANGE}. Rises and falls are equally likely. There is no 2013 data.` },
+    order: { title: "Put them in order", panel: "#gameOrder", next: "Next four →",
+      sub: "Four countries. Choose them from happiest to least happy, then check your order.",
+      note: `All four places must be right to score. The scores are at least ${ORDER_GAP} apart.` },
   };
   const BEST_KEY = "whm-game-best";
   let bests = {};
   try { bests = JSON.parse(localStorage.getItem(BEST_KEY)) || {}; } catch (e) {}
-  let mode = "higher", pair, solo, trend, answered, round = 0, right = 0, streak = 0, best = bests[mode] || 0;
+  let mode = "higher", pair, solo, trend, four, chosen, answered, round = 0, right = 0, streak = 0, best = bests[mode] || 0;
 
   // Two different countries with different scores, so there is always one right answer.
   function draw() {
@@ -32,6 +37,15 @@ Promise.all([loadHappiness(), loadHistory]).then(([{ rows, regionOf }, history])
       b = rows[Math.floor(Math.random() * rows.length)];
     } while (a === b || a.score === b.score);
     return [a, b];
+  }
+
+  // Four countries whose scores are all at least ORDER_GAP apart, in the random order they were drawn
+  function drawFour() {
+    let set;
+    do {
+      set = d3.shuffle(rows.slice()).slice(0, PLACES.length);
+    } while (d3.pairs(d3.sort(set, d => d.score)).some(([a, b]) => b.score - a.score < ORDER_GAP));
+    return set;
   }
 
   // Every pair of years a country could be asked about, split into rises and falls
@@ -69,6 +83,14 @@ Promise.all([loadHappiness(), loadHistory]).then(([{ rows, regionOf }, history])
       d3.select("#trendYears").text(`${regionOf.get(trend.country)} · ${trend.a.year} to ${trend.b.year}`);
       d3.select("#trendScore").text(`${trend.a.score.toFixed(2)} → ?`);
       d3.selectAll("#trendPicks button").property("disabled", false);
+      return;
+    }
+    if (mode === "order") {
+      four = drawFour(); chosen = [];
+      orderPicks.data(four).attr("class", "game-pick").property("disabled", false);
+      orderPicks.select(".game-name").text(d => d.country);
+      orderPicks.select(".game-region").text(d => d.region);
+      showOrder();
       return;
     }
     pair = draw();
@@ -122,6 +144,41 @@ Promise.all([loadHappiness(), loadHistory]).then(([{ rows, regionOf }, history])
     d3.select("#gameNext").attr("hidden", null).node().focus();
   }
 
+  // Put-in-order round: each choice takes the next place, and choosing a country again takes it back out
+  function showOrder() {
+    const place = d => PLACES[chosen.indexOf(d)];
+    orderPicks.attr("aria-pressed", d => chosen.includes(d))
+      .attr("aria-label", d => `${d.country}, ${d.region}${place(d) ? `, placed ${place(d)}` : ""}`);
+    orderPicks.select(".game-score").text(d => place(d) || "?");
+    d3.select("#orderGo").property("disabled", answered || chosen.length < four.length);
+  }
+  function toggleOrder(d) {
+    if (answered) return;
+    chosen = chosen.includes(d) ? chosen.filter(c => c !== d) : [...chosen, d];
+    showOrder();
+  }
+  function guessOrder() {
+    if (answered || chosen.length < four.length) return;
+    answered = true;
+    const order = d3.sort(four, (a, b) => b.score - a.score), hits = order.filter((d, i) => chosen[i] === d).length, ok = hits === four.length;
+    const said = d => PLACES[chosen.indexOf(d)], real = d => PLACES[order.indexOf(d)];
+    score(ok);
+    showOrder();
+    orderPicks.property("disabled", true)
+      .classed("right", d => said(d) === real(d))
+      .classed("wrong", d => said(d) !== real(d))
+      .attr("aria-label", d => `${d.country}, ${d.score.toFixed(2)}, ${real(d)}. You said ${said(d)}`);
+    orderPicks.select(".game-region").text(d => said(d) === real(d) ? `${real(d)}, as you said` : `${real(d)}, you said ${said(d)}`);
+    orderPicks.select(".game-score").text(d => d.score.toFixed(2));
+    const result = d3.select("#gameResult").text(`${ok ? "Correct!" : `Not this time: ${hits} of ${four.length} in the right place.`} From happiest: `);
+    order.forEach((d, i) => {
+      result.append("a").attr("href", url(d.country)).text(d.country);
+      result.append("span").text(i < order.length - 1 ? ", " : ".");
+    });
+    tally();
+    d3.select("#gameNext").attr("hidden", null).node().focus();
+  }
+
   function score(ok) {
     right += ok; streak = ok ? streak + 1 : 0;
     if (streak > best) {
@@ -155,6 +212,8 @@ Promise.all([loadHappiness(), loadHistory]).then(([{ rows, regionOf }, history])
   d3.select("#soloRange").on("input", function () { d3.select("#soloOut").text((+this.value).toFixed(1)); });
   d3.select("#soloGo").on("click", guessScore);
   d3.selectAll("#trendPicks button").on("click", function () { guessTrend(+this.dataset.dir); });
+  orderPicks.on("click", (e, d) => toggleOrder(d));
+  d3.select("#orderGo").on("click", guessOrder);
   d3.select("#gameNext").on("click", next);
   d3.selectAll("#gameMode button").on("click", function () { setMode(this.dataset.m); });
   // Start over clears this round's score; the remembered best streak stays.
